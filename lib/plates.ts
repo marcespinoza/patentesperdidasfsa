@@ -2,13 +2,21 @@ import "server-only";
 import { JWT } from "google-auth-library";
 import * as XLSX from "xlsx";
 
-export type Plate = {
+export type PlateRow = {
   plate: string;
-  location: string;
+  /** Values of the other columns, in the same order as `PlateData.columns`. */
+  values: string[];
 };
 
-const PLATE_HEADER = /patente|placa|plate|licen|matr[ií]cula|n[uú]mero/i;
-const LOCATION_HEADER = /ubicaci[oó]n|location|lugar|direcci[oó]n|comuna|sector/i;
+export type PlateData = {
+  /** Header of the plate column, e.g. "Patente". */
+  plateLabel: string;
+  /** Headers of the remaining columns, as written in the sheet. */
+  columns: string[];
+  rows: PlateRow[];
+};
+
+const PLATE_HEADER = /patente|placa|plate|licen|matr[ií]cula|dominio/i;
 
 /**
  * Fetches the spreadsheet from Google Drive and returns its rows.
@@ -18,11 +26,11 @@ const LOCATION_HEADER = /ubicaci[oó]n|location|lugar|direcci[oó]n|comuna|secto
  * Works with either a native Google Sheet or an .xlsx file uploaded to Drive.
  * The file stays private: it only needs to be shared with the service account.
  */
-export async function getPlates(): Promise<Plate[]> {
+export async function getPlates(): Promise<PlateData> {
   return loadPlates();
 }
 
-async function loadPlates(): Promise<Plate[]> {
+async function loadPlates(): Promise<PlateData> {
   const fileId = process.env.GOOGLE_DRIVE_FILE_ID;
   if (!fileId) {
     throw new Error("Missing GOOGLE_DRIVE_FILE_ID environment variable.");
@@ -41,6 +49,8 @@ async function loadPlates(): Promise<Plate[]> {
     header: 1,
     blankrows: false,
     defval: "",
+    // Use the text as displayed in the sheet (dates, numbers keep their format).
+    raw: false,
   });
 
   return parseRows(rows);
@@ -84,7 +94,9 @@ async function downloadSpreadsheet(fileId: string): Promise<ArrayBuffer> {
   if (!metaRes.ok) {
     const detail = await metaRes
       .json()
-      .then((b: { error?: { message?: string } }) => b.error?.message?.replace(/\.+$/, ""))
+      .then((b: { error?: { message?: string } }) =>
+        b.error?.message?.replace(/\.+$/, ""),
+      )
       .catch(() => undefined);
     throw new Error(
       `Drive returned ${metaRes.status} for the file${detail ? `: ${detail}` : ""}. Make sure the Drive API is enabled and the file is shared with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL}.`,
@@ -104,22 +116,34 @@ async function downloadSpreadsheet(fileId: string): Promise<ArrayBuffer> {
   return res.arrayBuffer();
 }
 
-function parseRows(rows: unknown[][]): Plate[] {
-  if (rows.length === 0) return [];
+function parseRows(rows: unknown[][]): PlateData {
+  const text = (cell: unknown) => String(cell ?? "").trim();
+  const width = Math.max(0, ...rows.map((r) => r.length));
+  const header = Array.from({ length: width }, (_, i) => text(rows[0]?.[i]));
 
-  const header = rows[0].map((cell) => String(cell).trim());
-  let plateCol = header.findIndex((h) => PLATE_HEADER.test(h));
-  let locationCol = header.findIndex((h) => LOCATION_HEADER.test(h));
-  const hasHeader = plateCol !== -1 || locationCol !== -1;
+  // The first row is a header if one of its cells names the plate column.
+  const headerPlateCol = header.findIndex((h) => PLATE_HEADER.test(h));
+  const hasHeader = headerPlateCol !== -1;
+  const plateCol = hasHeader ? headerPlateCol : 0;
 
-  if (plateCol === -1) plateCol = locationCol === 0 ? 1 : 0;
-  if (locationCol === -1) locationCol = plateCol === 0 ? 1 : 0;
+  // Ignore columns that have neither a header nor any data.
+  const body = rows.slice(hasHeader ? 1 : 0);
+  const otherCols = header
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        i !== plateCol &&
+        ((hasHeader && header[i]) || body.some((r) => text(r[i]))),
+    );
 
-  return rows
-    .slice(hasHeader ? 1 : 0)
-    .map((row) => ({
-      plate: String(row[plateCol] ?? "").trim().toUpperCase(),
-      location: String(row[locationCol] ?? "").trim(),
-    }))
-    .filter((p) => p.plate || p.location);
+  return {
+    plateLabel: hasHeader ? header[plateCol] : "Patente",
+    columns: otherCols.map((i) => (hasHeader ? header[i] : "")),
+    rows: body
+      .map((row) => ({
+        plate: text(row[plateCol]).toUpperCase(),
+        values: otherCols.map((i) => text(row[i])),
+      }))
+      .filter((r) => r.plate || r.values.some(Boolean)),
+  };
 }

@@ -4,26 +4,34 @@ import { PlateList } from "./plate-list";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-16 sm:py-24">
-      <header className="mb-10 px-1">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Patentes perdidas
-        </h1>
-        <p className="mt-2 text-[15px] text-zinc-500">
-          Busca tu patente para saber si fue encontrada.
-        </p>
-      </header>
+    <>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-16 sm:py-24">
+        <header className="mb-10 px-1">
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Patentes perdidas
+          </h1>
+          <p className="mt-2 text-[15px] text-zinc-500">
+            Busca tu patente para saber si fue encontrada.
+          </p>
+        </header>
 
-      <Suspense fallback={<ListSkeleton />}>
-        <Plates />
-      </Suspense>
-    </main>
+        <Suspense fallback={<ListSkeleton />}>
+          <Plates />
+        </Suspense>
+      </main>
+
+      <footer className="mx-auto w-full max-w-3xl px-5 pb-10">
+        <p className="border-t border-zinc-200 pt-6 text-center text-xs tracking-wide text-zinc-400 dark:border-zinc-800">
+          Idea y desarrollo - Marcelo Espinoza - 2026
+        </p>
+      </footer>
+    </>
   );
 }
 
 async function Plates() {
-  const plates = await getPlates();
-  return <PlateList plates={plates} />;
+  const data = await getPlates();
+  return <PlateList data={data} />;
 }
 
 function ListSkeleton() {
