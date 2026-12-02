@@ -15,7 +15,7 @@ export function PlateList({ plates }: { plates: Plate[] }) {
   const deferredQuery = useDeferredValue(query);
 
   const indexed = useMemo(
-    () => plates.map((p) => ({ ...p, key: normalize(`${p.plate}${p.name}`) })),
+    () => plates.map((p) => ({ ...p, key: normalize(`${p.plate}${p.location}`) })),
     [plates],
   );
 
@@ -44,7 +44,7 @@ export function PlateList({ plates }: { plates: Plate[] }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por patente o nombre"
+          placeholder="Buscar por patente o ubicación"
           autoComplete="off"
           className="h-12 w-full rounded-2xl border border-zinc-200 bg-white pl-11 pr-4 text-[15px] text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-4 focus:ring-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-600 dark:focus:ring-white/5"
         />
@@ -52,7 +52,7 @@ export function PlateList({ plates }: { plates: Plate[] }) {
 
       <p className="px-1 text-xs font-medium uppercase tracking-widest text-zinc-400">
         {results.length === plates.length
-          ? `${plates.length} registros`
+          ? `${plates.length} ${plates.length === 1 ? "registro" : "registros"}`
           : `${results.length} de ${plates.length}`}
       </p>
 
@@ -67,7 +67,7 @@ export function PlateList({ plates }: { plates: Plate[] }) {
                 {p.plate || "—"}
               </span>
               <span className="truncate text-[15px] text-zinc-700 dark:text-zinc-300">
-                {p.name || <span className="text-zinc-400">Sin nombre</span>}
+                {p.location || <span className="text-zinc-400">Sin ubicación</span>}
               </span>
             </li>
           ))}

@@ -1,6 +1,6 @@
 # Patentes perdidas
 
-Lists license plates and names from a spreadsheet stored in Google Drive.
+Lists license plates and their locations from a spreadsheet stored in Google Drive.
 
 ## Setup
 
@@ -28,13 +28,28 @@ The sheet stays private. The app reads it through a Google Cloud **service accou
 
 5. Run `npm install` and `npm run dev` (requires Node 20+).
 
-When deploying (e.g. Vercel), add the same variables in the project's environment settings.
-
 ## Spreadsheet format
 
 The first row may contain headers. Columns are detected by name
-(`Patente`/`Placa`/`Plate`/`Número` and `Nombre`/`Name`/`Dueño`/`Propietario`), in any order.
-Without recognizable headers, column A is the plate and column B is the name.
+(`Patente`/`Placa`/`Plate`/`Número` and `Ubicación`/`Location`/`Lugar`/`Dirección`/`Comuna`), in any order.
+Without recognizable headers, column A is the plate and column B is the location.
 
-Data is cached for a few minutes (`lib/plates.ts` → `cacheLife("minutes")`), so edits
-to the sheet appear shortly after.
+## Deploying (GitHub Pages)
+
+The site is a static export: the sheet is read during `npm run build` and the
+plates are baked into the HTML. `.github/workflows/deploy.yml` rebuilds and deploys:
+
+- on every push to `main`,
+- every 30 minutes (edit the `cron` line to change it),
+- on demand from **Actions → Deploy to GitHub Pages → Run workflow**.
+
+If the sheet can't be read, the build fails and the previous version stays online.
+
+One-time setup in the GitHub repo:
+
+1. **Settings → Secrets and variables → Actions → New repository secret**, add
+   `GOOGLE_DRIVE_FILE_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`
+   (same values as `.env.local`, without the surrounding quotes).
+2. **Settings → Pages → Source: GitHub Actions**.
+3. **Settings → Pages → Custom domain**: enter your domain, then add the DNS records
+   GitHub shows. Enable **Enforce HTTPS** once the certificate is issued.

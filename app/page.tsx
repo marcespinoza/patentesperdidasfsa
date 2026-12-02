@@ -22,18 +22,8 @@ export default function Home() {
 }
 
 async function Plates() {
-  const result = await getPlates();
-
-  if (!result.ok) {
-    console.error(result.error);
-    return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-        No se pudo cargar la lista. Intenta nuevamente más tarde.
-      </div>
-    );
-  }
-
-  return <PlateList plates={result.plates} />;
+  const plates = await getPlates();
+  return <PlateList plates={plates} />;
 }
 
 function ListSkeleton() {

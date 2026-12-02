@@ -1,38 +1,25 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { JWT } from "google-auth-library";
 import * as XLSX from "xlsx";
 
 export type Plate = {
   plate: string;
-  name: string;
+  location: string;
 };
 
 const PLATE_HEADER = /patente|placa|plate|licen|matr[ií]cula|n[uú]mero/i;
-const NAME_HEADER = /nombre|name|due[nñ]o|propietario|owner|titular/i;
-
-export type PlatesResult =
-  | { ok: true; plates: Plate[] }
-  | { ok: false; error: string };
+const LOCATION_HEADER = /ubicaci[oó]n|location|lugar|direcci[oó]n|comuna|sector/i;
 
 /**
  * Fetches the spreadsheet from Google Drive and returns its rows.
+ * Runs at build time (static export), so errors fail the build and the
+ * previously deployed site stays online.
  *
  * Works with either a native Google Sheet or an .xlsx file uploaded to Drive.
  * The file stays private: it only needs to be shared with the service account.
  */
-export async function getPlates(): Promise<PlatesResult> {
-  "use cache";
-
-  try {
-    const plates = await loadPlates();
-    cacheLife("minutes");
-    return { ok: true, plates };
-  } catch (error) {
-    // Keep failures short-lived so the next request retries.
-    cacheLife("seconds");
-    return { ok: false, error: (error as Error).message };
-  }
+export async function getPlates(): Promise<Plate[]> {
+  return loadPlates();
 }
 
 async function loadPlates(): Promise<Plate[]> {
@@ -95,8 +82,12 @@ async function downloadSpreadsheet(fileId: string): Promise<ArrayBuffer> {
     { headers },
   );
   if (!metaRes.ok) {
+    const detail = await metaRes
+      .json()
+      .then((b: { error?: { message?: string } }) => b.error?.message?.replace(/\.+$/, ""))
+      .catch(() => undefined);
     throw new Error(
-      `Drive returned ${metaRes.status} for the file. Make sure it is shared with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL}.`,
+      `Drive returned ${metaRes.status} for the file${detail ? `: ${detail}` : ""}. Make sure the Drive API is enabled and the file is shared with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL}.`,
     );
   }
   const { mimeType } = (await metaRes.json()) as { mimeType: string };
@@ -118,17 +109,17 @@ function parseRows(rows: unknown[][]): Plate[] {
 
   const header = rows[0].map((cell) => String(cell).trim());
   let plateCol = header.findIndex((h) => PLATE_HEADER.test(h));
-  let nameCol = header.findIndex((h) => NAME_HEADER.test(h));
-  const hasHeader = plateCol !== -1 || nameCol !== -1;
+  let locationCol = header.findIndex((h) => LOCATION_HEADER.test(h));
+  const hasHeader = plateCol !== -1 || locationCol !== -1;
 
-  if (plateCol === -1) plateCol = nameCol === 0 ? 1 : 0;
-  if (nameCol === -1) nameCol = plateCol === 0 ? 1 : 0;
+  if (plateCol === -1) plateCol = locationCol === 0 ? 1 : 0;
+  if (locationCol === -1) locationCol = plateCol === 0 ? 1 : 0;
 
   return rows
     .slice(hasHeader ? 1 : 0)
     .map((row) => ({
       plate: String(row[plateCol] ?? "").trim().toUpperCase(),
-      name: String(row[nameCol] ?? "").trim(),
+      location: String(row[locationCol] ?? "").trim(),
     }))
-    .filter((p) => p.plate || p.name);
+    .filter((p) => p.plate || p.location);
 }
