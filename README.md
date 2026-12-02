@@ -45,6 +45,9 @@ plates are baked into the HTML. `.github/workflows/deploy.yml` rebuilds and depl
 
 If the sheet can't be read, the build fails and the previous version stays online.
 
+GitHub often runs scheduled jobs late, so for near-instant updates set up the
+sheet trigger below.
+
 One-time setup in the GitHub repo:
 
 1. **Settings → Secrets and variables → Actions → New repository secret**, add
@@ -53,3 +56,27 @@ One-time setup in the GitHub repo:
 2. **Settings → Pages → Source: GitHub Actions**.
 3. **Settings → Pages → Custom domain**: enter your domain, then add the DNS records
    GitHub shows. Enable **Enforce HTTPS** once the certificate is issued.
+
+
+## Instant updates from the sheet
+
+`scripts/apps-script/trigger-deploy.gs` is a Google Apps Script that starts the
+deploy whenever the sheet changes (about a minute after the first edit, grouping
+bursts of edits into one deploy). The site updates ~2–3 minutes after an edit.
+
+1. **Create a GitHub token**: GitHub → Settings → Developer settings →
+   **Fine-grained tokens** → Generate new token.
+   - Repository access: **Only select repositories** → `patentesperdidasfsa`.
+   - Permissions → Repository → **Actions: Read and write** (nothing else).
+   - Pick an expiration and note the date: the script stops working when it expires.
+2. **Add the script**: open the sheet → **Extensions → Apps Script**. Replace the
+   contents of `Code.gs` with `trigger-deploy.gs` and save.
+3. **Store the token**: in the Apps Script editor, **Project Settings (gear) →
+   Script properties → Add script property**: name `GITHUB_TOKEN`, value the token.
+4. **Install the trigger**: back in the editor, select the `setup` function and click
+   **Run**. Approve the permissions Google asks for (the warning says the app is
+   unverified because it's your own script: **Advanced → Go to … (unsafe)**).
+5. **Test**: select `triggerDeploy` and click **Run**. A new run should appear in the
+   repo's **Actions** tab within seconds.
+
+Failed runs show under **Executions** in the Apps Script editor.

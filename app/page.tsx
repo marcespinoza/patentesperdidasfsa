@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getPlates } from "@/lib/plates";
 import { PlateList } from "./plate-list";
+import { VisitCounter } from "./visit-counter";
 
 export default function Home() {
   return (
@@ -8,7 +9,7 @@ export default function Home() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-16 sm:py-24">
         <header className="mb-10 px-1">
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Patentes perdidas
+            Patentes perdidas Formosa
           </h1>
           <p className="mt-2 text-[15px] text-zinc-500">
             Busca tu patente para saber si fue encontrada.
@@ -21,9 +22,12 @@ export default function Home() {
       </main>
 
       <footer className="mx-auto w-full max-w-3xl px-5 pb-10">
-        <p className="border-t border-zinc-200 pt-6 text-center text-xs tracking-wide text-zinc-400 dark:border-zinc-800">
-          Idea y desarrollo - Marcelo Espinoza - 2026
-        </p>
+        <div className="flex flex-col gap-2 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+          <p className="text-center text-xs tracking-wide text-zinc-400">
+            Idea y desarrollo - Marcelo Espinoza - 2026
+          </p>
+          <VisitCounter />
+        </div>
       </footer>
     </>
   );
