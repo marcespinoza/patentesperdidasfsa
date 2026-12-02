@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #fafafa;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #09090b;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: #0a0718;
+  color: #fff;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Soft violet glows behind the content, fixed while scrolling. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      40rem 28rem at 85% -5%,
+      rgb(244 214 255 / 0.55),
+      transparent 60%
+    ),
+    radial-gradient(
+      45rem 35rem at 70% 10%,
+      rgb(168 85 247 / 0.55),
+      transparent 65%
+    ),
+    radial-gradient(
+      50rem 40rem at 0% 100%,
+      rgb(147 51 234 / 0.6),
+      transparent 60%
+    ),
+    radial-gradient(
+      40rem 30rem at 35% 75%,
+      rgb(79 70 229 / 0.35),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #120a2e 0%, #0a0718 55%, #1a0b3a 100%);
+}
+
+/* Frosted glass surface. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.12),
+    0 20px 50px -20px rgb(10 5 30 / 0.6);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
 }

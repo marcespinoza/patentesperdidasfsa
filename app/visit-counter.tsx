@@ -33,7 +33,7 @@ export function VisitCounter() {
         strategy="afterInteractive"
       />
       {/* Fixed height so the footer doesn't shift when the number arrives. */}
-      <p className="h-4 text-center text-xs tracking-wide text-zinc-400">
+      <p className="h-4 text-center text-xs tracking-wide text-white/45">
         {count && `${count} visitas`}
       </p>
     </>

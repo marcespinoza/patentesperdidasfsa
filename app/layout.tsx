@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Patentes perdidas",
+  title: "Patentes perdidas Formosa",
   description: "Listado de patentes perdidas y encontradas",
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-zinc-950">{children}</body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }
